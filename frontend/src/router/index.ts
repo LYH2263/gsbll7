@@ -18,6 +18,11 @@ const router = createRouter({
           component: () => import('../views/AttractionsView.vue')
         },
         {
+          path: 'attractions/:id',
+          name: 'attraction-detail',
+          component: () => import('../views/AttractionDetailView.vue')
+        },
+        {
           path: 'routes',
           name: 'routes',
           component: () => import('../views/RoutesView.vue')
@@ -80,6 +85,21 @@ const router = createRouter({
           path: 'bookings',
           name: 'admin-bookings',
           component: () => import('../views/admin/OrderManagement.vue')
+        },
+        {
+          path: 'reviews',
+          name: 'admin-reviews',
+          component: () => import('../views/admin/ReviewManagement.vue')
+        },
+        {
+          path: 'review-analytics',
+          name: 'admin-review-analytics',
+          component: () => import('../views/admin/ReviewAnalytics.vue')
+        },
+        {
+          path: 'review-distribution',
+          name: 'admin-review-distribution',
+          component: () => import('../views/admin/ReviewDistribution.vue')
         }
       ]
     }

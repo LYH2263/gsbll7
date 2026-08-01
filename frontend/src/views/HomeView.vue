@@ -63,11 +63,35 @@
         </el-carousel>
       </div>
     </div>
+
+    <!-- Featured Reviews Section -->
+    <div v-if="featuredReviews.length > 0" class="py-20 bg-white">
+      <div class="container mx-auto px-6 max-w-5xl">
+        <h2 class="text-3xl font-bold text-center mb-12 text-gray-800 flex items-center justify-center gap-3">
+          <el-icon class="text-yellow-500"><StarFilled /></el-icon> 口碑精选评价
+        </h2>
+        <el-carousel :interval="5000" height="240px" indicator-position="outside" class="rounded-2xl">
+          <el-carousel-item v-for="review in featuredReviews" :key="review.id">
+            <div class="h-full flex flex-col items-center justify-center px-8 md:px-16 bg-gradient-to-br from-yellow-50 to-orange-50 rounded-2xl text-center">
+              <el-rate :model-value="review.rating" disabled class="mb-4" />
+              <p class="text-lg text-gray-700 leading-relaxed mb-4 line-clamp-3">“{{ review.content }}”</p>
+              <div class="text-sm text-gray-500">
+                <span class="font-semibold text-gray-700">{{ review.username }}</span>
+                <span class="mx-2">·</span>{{ review.spotName }}
+                <span class="mx-2">·</span>有用 {{ review.usefulCount }}
+              </div>
+            </div>
+          </el-carousel-item>
+        </el-carousel>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Compass, MapLocation, ArrowDown, Camera } from '@element-plus/icons-vue'
+import { ref, onMounted } from 'vue'
+import { Compass, MapLocation, ArrowDown, Camera, StarFilled } from '@element-plus/icons-vue'
+import { useDistribution, type FeaturedItem } from '@/composables/useDistribution'
 
 const carouselItems = [
   {
@@ -95,6 +119,15 @@ const carouselItems = [
 const scrollToCarousel = () => {
   document.getElementById('carousel-section')?.scrollIntoView({ behavior: 'smooth' })
 }
+
+// 口碑轮播：仅精选且已通过、展示位含「首页口碑轮播」的评价
+const { getFeaturedList, ensureDistributionSeed } = useDistribution()
+const featuredReviews = ref<FeaturedItem[]>([])
+
+onMounted(() => {
+  ensureDistributionSeed() // 幂等：仅在无精选数据时生成
+  featuredReviews.value = getFeaturedList({ slot: 'home' }).slice(0, 5)
+})
 </script>
 
 <style scoped>

@@ -193,6 +193,139 @@
         </el-table>
       </div>
     </div>
+    <!-- My Reviews Section -->
+    <div v-else-if="currentTab === 'reviews'" class="animate-fade-in-up">
+      <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">我的评价</h2>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <el-table
+          :data="myReviews"
+          style="width: 100%"
+          :header-cell-style="{ background: 'linear-gradient(to right, #faf5ff, #f0fdf4)', color: '#374151', fontWeight: 'bold' }"
+          highlight-current-row
+          empty-text="暂无评价，游览购票后可在景点详情页发表评价"
+        >
+          <el-table-column prop="spotName" label="景点名称" width="160">
+            <template #default="{ row }">
+              <span class="font-medium text-gray-800">{{ row.spotName }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="评分" width="160">
+            <template #default="{ row }">
+              <el-rate :model-value="row.rating" disabled size="small" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="content" label="评价内容" show-overflow-tooltip />
+          <el-table-column label="状态" width="100" align="center">
+            <template #default="{ row }">
+              <el-tag :type="reviewStatusMeta(row.status).type" size="small">
+                {{ reviewStatusMeta(row.status).label }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="评价时间" width="180">
+            <template #default="{ row }">
+              <span class="text-gray-500">{{ formatReviewTime(row.createdAt) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="140" align="center" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" size="small" @click="viewReview(row)">查看</el-button>
+              <el-button link type="danger" size="small" @click="handleDeleteReview(row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <!-- Points Ledger -->
+      <div class="mt-8 bg-white rounded-2xl shadow-sm p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-gray-800">积分明细</h3>
+          <div class="text-sm text-gray-500">总积分：<span class="text-2xl font-bold text-orange-500">{{ pointsTotal }}</span></div>
+        </div>
+        <el-table :data="pointsLedger" style="width: 100%" empty-text="暂无积分记录，评价通过后可获得积分">
+          <el-table-column label="变动" width="100" align="center">
+            <template #default="{ row }">
+              <span class="font-bold text-green-600">+{{ row.points }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="事由">
+            <template #default="{ row }">
+              <el-tag size="small" effect="plain" :type="row.reason === 'FEATURED_BONUS' ? 'warning' : 'success'">
+                {{ POINTS_REASON_META[row.reason as keyof typeof POINTS_REASON_META] }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="时间" width="180">
+            <template #default="{ row }">
+              <span class="text-gray-500">{{ formatReviewTime(row.createdAt) }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <!-- Review Detail Dialog -->
+      <el-dialog v-model="reviewDialogVisible" title="评价详情" width="90%" :max-width="500" center destroy-on-close class="rounded-2xl">
+        <div v-if="currentReview" class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-lg text-gray-800">{{ currentReview.spotName }}</span>
+            <div class="flex items-center gap-2">
+              <el-tag :type="reviewStatusMeta(currentReview.status).type" size="small">
+                {{ reviewStatusMeta(currentReview.status).label }}
+              </el-tag>
+              <el-rate :model-value="currentReview.rating" disabled />
+            </div>
+          </div>
+          <p class="text-gray-600 leading-relaxed bg-gray-50 rounded-xl p-4 border border-gray-100">{{ currentReview.content }}</p>
+          <div v-if="currentReview.status === 'hidden'" class="text-xs text-gray-400">该评价已被平台隐藏，其他用户不可见</div>
+          <div v-if="currentReview.officialReply" class="bg-green-50 border border-green-100 rounded-xl p-4">
+            <div class="text-xs font-semibold text-green-600 mb-1">
+              官方回复<template v-if="currentReview.replyTime"> · {{ formatReviewTime(currentReview.replyTime) }}</template>
+            </div>
+            <p class="text-sm text-gray-600 leading-relaxed">{{ currentReview.officialReply }}</p>
+          </div>
+          <div class="text-xs text-gray-400 text-right">评价时间：{{ formatReviewTime(currentReview.createdAt) }}</div>
+        </div>
+      </el-dialog>
+    </div>
+
+    <!-- Notifications Section -->
+    <div v-else-if="currentTab === 'notifications'" class="animate-fade-in-up">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800 border-l-4 border-blue-500 pl-4">消息通知</h2>
+        <el-button size="small" :disabled="unreadUserCount === 0" @click="handleMarkAllUserRead">全部已读</el-button>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <el-table
+          :data="userNotifications"
+          style="width: 100%"
+          :header-cell-style="{ background: 'linear-gradient(to right, #eff6ff, #f0fdf4)', color: '#374151', fontWeight: 'bold' }"
+          empty-text="暂无通知"
+        >
+          <el-table-column label="类型" width="110">
+            <template #default="{ row }">
+              <el-tag :type="notificationTypeMeta(row.type).type" size="small">{{ notificationTypeMeta(row.type).label }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="title" label="标题" width="200">
+            <template #default="{ row }">
+              <span :class="{ 'font-bold': !row.read }">{{ row.title }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="content" label="内容" show-overflow-tooltip />
+          <el-table-column label="时间" width="180">
+            <template #default="{ row }">
+              <span class="text-gray-500">{{ formatReviewTime(row.createdAt) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="110" align="center">
+            <template #default="{ row }">
+              <el-button v-if="!row.read" link type="primary" size="small" @click="handleMarkUserRead(row)">标记已读</el-button>
+              <span v-else class="text-xs text-gray-300">已读</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
     </div>
   </div>
 </template>
@@ -200,9 +333,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick, onActivated, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Edit, Calendar, Delete, User, List, Star, Guide } from '@element-plus/icons-vue'
+import { Edit, Calendar, Delete, User, List, Star, Guide, ChatDotRound, Bell } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type UploadProps } from 'element-plus'
 import { getStorage, safeJSONParse } from '@/utils/storage'
+import { useReviews, REVIEW_STATUS_META, type Review, type ReviewStatus } from '@/composables/useReviews'
+import { usePoints, POINTS_REASON_META, type PointsRecord } from '@/composables/usePoints'
+import { useNotifications, NOTIFICATION_TYPE_META, type NotificationItem, type NotificationType } from '@/composables/useNotifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -211,7 +347,9 @@ const tabs = [
   { label: '个人信息', value: 'info', icon: User },
   { label: '预订记录', value: 'bookings', icon: List },
   { label: '收藏景点', value: 'favorites', icon: Star },
-  { label: '自定义路线', value: 'routes', icon: Guide }
+  { label: '自定义路线', value: 'routes', icon: Guide },
+  { label: '我的评价', value: 'reviews', icon: ChatDotRound },
+  { label: '消息通知', value: 'notifications', icon: Bell }
 ]
 
 const switchTab = (tab: string) => {
@@ -341,6 +479,9 @@ const loadBookings = () => {
 onMounted(async () => {
     loadBookings()
     loadFavorites()
+    loadMyReviews()
+    loadPointsData()
+    loadUserNotifications()
     if (currentTab.value === 'routes') {
       loadUserRoutes()
     }
@@ -393,6 +534,76 @@ onMounted(async () => {
     ElMessage.success({ message: '已删除路线', duration: 1500 })
   }
 
+  // My Reviews
+  const { getUserReviews, deleteReview } = useReviews()
+  const reviewStatusMeta = (s: ReviewStatus) => REVIEW_STATUS_META[s]
+  const myReviews = ref<Review[]>([])
+  const reviewDialogVisible = ref(false)
+  const currentReview = ref<Review | null>(null)
+
+  const loadMyReviews = () => {
+    myReviews.value = user.value.username ? getUserReviews(user.value.username) : []
+  }
+
+  const formatReviewTime = (ts: number) => new Date(ts).toLocaleString()
+
+  const viewReview = (row: Review) => {
+    currentReview.value = row
+    reviewDialogVisible.value = true
+  }
+
+  const handleDeleteReview = (row: Review) => {
+    ElMessageBox.confirm(
+      `确定要删除对「${row.spotName}」的评价吗？`,
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+    )
+      .then(() => {
+        if (deleteReview(row.id, user.value.username)) {
+          loadMyReviews()
+          ElMessage.success({ message: '评价已删除', duration: 1500 })
+        } else {
+          ElMessage.error({ message: '删除失败，仅可删除本人评价', duration: 1500 })
+        }
+      })
+      .catch(() => {})
+  }
+
+  // Points
+  const { getPointsLedger, getPointsTotal } = usePoints()
+  const pointsLedger = ref<PointsRecord[]>([])
+  const pointsTotal = ref(0)
+  const loadPointsData = () => {
+    if (!user.value.username) return
+    pointsLedger.value = getPointsLedger(user.value.username)
+    pointsTotal.value = getPointsTotal(user.value.username)
+  }
+
+  // Notifications
+  const { listNotifications, markNotificationRead, markAllNotificationsRead } = useNotifications()
+  const userNotifications = ref<NotificationItem[]>([])
+  const unreadUserCount = computed(() => userNotifications.value.filter(n => !n.read).length)
+  const notificationTypeMeta = (t: NotificationType) => NOTIFICATION_TYPE_META[t]
+
+  const loadUserNotifications = () => {
+    userNotifications.value = user.value.username ? listNotifications(user.value.username) : []
+  }
+
+  const handleMarkUserRead = (row: NotificationItem) => {
+    markNotificationRead(row.id, user.value.username)
+    loadUserNotifications()
+  }
+
+  const handleMarkAllUserRead = () => {
+    markAllNotificationsRead(user.value.username)
+    loadUserNotifications()
+    ElMessage.success({ message: '已全部标记已读', duration: 1500 })
+  }
+
   // Chart Logic
   let chartInstance: any = null
   const initChart = async () => {
@@ -431,6 +642,11 @@ onMounted(async () => {
       loadUserRoutes()
     } else if (newVal === 'bookings') {
       loadBookings()
+    } else if (newVal === 'reviews') {
+      loadMyReviews()
+      loadPointsData()
+    } else if (newVal === 'notifications') {
+      loadUserNotifications()
     } else {
       if (chartInstance) {
         chartInstance.dispose()
@@ -445,6 +661,28 @@ onMounted(async () => {
     }
   }
   window.addEventListener('orders-updated', onOrdersUpdated)
+
+  const onReviewsUpdated = () => {
+    if (currentTab.value === 'reviews') {
+      loadMyReviews()
+      loadPointsData()
+    }
+  }
+  window.addEventListener('reviews-updated', onReviewsUpdated)
+
+  const onNotificationsUpdated = () => {
+    if (currentTab.value === 'notifications') {
+      loadUserNotifications()
+    }
+  }
+  window.addEventListener('notifications-updated', onNotificationsUpdated)
+
+  const onPointsUpdated = () => {
+    if (currentTab.value === 'reviews') {
+      loadPointsData()
+    }
+  }
+  window.addEventListener('points-updated', onPointsUpdated)
   
   const getUserStatusType = (status: string) => {
     const map: Record<string, string> = { '已支付': 'success', '待支付': 'warning', '已取消': 'info', '已完成': 'success' }
@@ -454,11 +692,16 @@ onMounted(async () => {
 onActivated(() => {
   if (currentTab.value === 'bookings') {
     loadBookings()
+  } else if (currentTab.value === 'reviews') {
+    loadMyReviews()
   }
 })
 
 onUnmounted(() => {
   window.removeEventListener('orders-updated', onOrdersUpdated)
+  window.removeEventListener('reviews-updated', onReviewsUpdated)
+  window.removeEventListener('notifications-updated', onNotificationsUpdated)
+  window.removeEventListener('points-updated', onPointsUpdated)
   if (chartInstance) {
     chartInstance.dispose()
     chartInstance = null
