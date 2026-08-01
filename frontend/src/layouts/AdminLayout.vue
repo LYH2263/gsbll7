@@ -40,6 +40,53 @@
           <span>预订/订单</span>
         </el-menu-item>
 
+        <el-sub-menu index="review-ops">
+          <template #title>
+            <el-icon><ChatDotRound /></el-icon>
+            <span>评价运营</span>
+          </template>
+          <el-menu-item index="/admin/review-dashboard">
+            <el-icon><DataBoard /></el-icon>
+            <span>运营总览看板</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/reviews">
+            <el-icon><EditPen /></el-icon>
+            <span>评价审核</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/featured-reviews">
+            <el-icon><StarFilled /></el-icon>
+            <span>精选配置</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/review-ranking">
+            <el-icon><TrendCharts /></el-icon>
+            <span>口碑排行</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/negative-reviews">
+            <el-icon><WarningFilled /></el-icon>
+            <span>差评治理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/reputation-tasks">
+            <el-icon><Aim /></el-icon>
+            <span>改善任务</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/weekly-reports">
+            <el-icon><Calendar /></el-icon>
+            <span>自动周报</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/review-reports">
+            <el-icon><Warning /></el-icon>
+            <span>举报处理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/reply-templates">
+            <el-icon><Document /></el-icon>
+            <span>回复模板</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/sensitive-words">
+            <el-icon><Filter /></el-icon>
+            <span>敏感词库</span>
+          </el-menu-item>
+        </el-sub-menu>
+
         <div class="my-4 border-t border-gray-800"></div>
 
         <el-menu-item index="/" target="_blank">
@@ -66,9 +113,36 @@
       <el-header class="bg-white h-16 shadow-sm flex items-center justify-between px-6 z-10">
         <h2 class="text-lg font-semibold text-gray-800">{{ pageTitle }}</h2>
         <div class="flex items-center gap-4">
-          <el-badge is-dot class="item">
-            <el-button circle size="small"><el-icon><Bell /></el-icon></el-button>
-          </el-badge>
+          <el-popover placement="bottom-end" :width="380" trigger="click" @show="loadNotifications">
+            <template #reference>
+              <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99" class="item">
+                <el-button circle size="small"><el-icon><Bell /></el-icon></el-button>
+              </el-badge>
+            </template>
+            <div class="max-h-96 overflow-y-auto">
+              <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                <span class="font-semibold text-gray-700">通知中心</span>
+                <el-button link type="primary" size="small" @click="markAllRead">全部已读</el-button>
+              </div>
+              <div v-if="adminNotifications.length === 0" class="text-center text-gray-400 py-8 text-sm">暂无通知</div>
+              <div
+                v-for="n in adminNotifications"
+                :key="n.id"
+                class="p-3 rounded-lg mb-2 cursor-pointer hover:bg-gray-50"
+                :class="n.isRead ? 'bg-white' : 'bg-blue-50'"
+                @click="readNotification(n.id)"
+              >
+                <div class="flex items-start gap-2">
+                  <el-icon v-if="!n.isRead" color="#3b82f6" class="mt-1"><CircleCheckFilled /></el-icon>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-medium text-gray-800">{{ n.title }}</div>
+                    <div class="text-xs text-gray-500 mt-1 line-clamp-2">{{ n.content }}</div>
+                    <div class="text-xs text-gray-300 mt-1">{{ formatTime(n.createdAt) }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </el-popover>
         </div>
       </el-header>
       
@@ -84,13 +158,40 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide } from '@element-plus/icons-vue'
+import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide, ChatDotRound, EditPen, Warning, Document, Filter, TrendCharts, WarningFilled, Calendar, StarFilled, Aim, CircleCheckFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useReview } from '@/composables/useReview'
 
 const route = useRoute()
 const router = useRouter()
+
+const { getAdminNotifications, getAdminUnreadCount, markNotificationRead, markAllAdminRead } = useReview()
+
+const adminNotifications = ref(getAdminNotifications())
+const unreadCount = ref(getAdminUnreadCount())
+
+const loadNotifications = () => {
+  adminNotifications.value = getAdminNotifications()
+  unreadCount.value = getAdminUnreadCount()
+}
+
+const readNotification = (id: number) => {
+  markNotificationRead(id)
+  loadNotifications()
+}
+
+const markAllRead = () => {
+  markAllAdminRead()
+  loadNotifications()
+  ElMessage.success('已全部标为已读')
+}
+
+const formatTime = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 const activeMenu = computed(() => route.path)
 
@@ -100,7 +201,17 @@ const pageTitle = computed(() => {
     '/admin/attractions': '景点信息管理',
     '/admin/routes': '游览路线管理',
     '/admin/users': '注册用户管理',
-    '/admin/bookings': '预订订单管理'
+    '/admin/bookings': '预订订单管理',
+    '/admin/review-dashboard': '评价运营总览',
+    '/admin/reviews': '评价审核工作台',
+    '/admin/featured-reviews': '精选评价配置',
+    '/admin/review-ranking': '景点口碑排行',
+    '/admin/negative-reviews': '差评治理闭环',
+    '/admin/reputation-tasks': '口碑改善任务',
+    '/admin/weekly-reports': '自动周报',
+    '/admin/review-reports': '举报处理',
+    '/admin/reply-templates': '官方回复模板',
+    '/admin/sensitive-words': '敏感词库'
   }
   return map[route.path] || '管理后台'
 })

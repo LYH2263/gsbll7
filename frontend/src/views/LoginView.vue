@@ -104,6 +104,7 @@ const handleLogin = async (formEl: FormInstance | undefined) => {
         const user = response.data
         
         localStorage.setItem('user', JSON.stringify({
+          id: user.id,
           username: user.username,
           email: user.email,
           role: user.role,

@@ -63,11 +63,63 @@
         </el-carousel>
       </div>
     </div>
+    <!-- Word of Mouth Featured Reviews -->
+    <div id="wom-section" class="py-20 bg-white">
+      <div class="container mx-auto px-6">
+        <h2 class="text-3xl font-bold text-center mb-2 text-gray-800 flex items-center justify-center gap-3">
+          <el-icon class="text-orange-500"><ChatDotRound /></el-icon> 游客口碑精选
+        </h2>
+        <p class="text-center text-gray-500 mb-10">真实评价，精选分享</p>
+
+        <div v-if="featuredReviews.length === 0" class="text-center text-gray-400 py-12">
+          暂无精选评价
+        </div>
+
+        <el-carousel v-else :interval="5000" type="card" height="320px" class="shadow-lg rounded-xl overflow-hidden">
+          <el-carousel-item v-for="review in featuredReviews" :key="review.id">
+            <div class="w-full h-full bg-gradient-to-br from-green-50 to-blue-50 p-8 flex flex-col justify-center cursor-pointer" @click="goToAttraction(review.attractionId)">
+              <div class="flex items-center gap-3 mb-4">
+                <el-avatar :size="48" class="bg-gradient-to-br from-green-400 to-teal-500 text-white text-lg">
+                  {{ review.username.charAt(0).toUpperCase() }}
+                </el-avatar>
+                <div>
+                  <div class="font-bold text-gray-800">{{ review.username }}</div>
+                  <div class="text-sm text-gray-500">{{ review.attractionName }}</div>
+                </div>
+                <el-rate :model-value="review.rating" disabled size="small" class="ml-auto" />
+              </div>
+              <p class="text-gray-700 text-lg leading-relaxed line-clamp-4 mb-4 flex-1">"{{ review.content }}"</p>
+              <div class="flex items-center justify-between">
+                <div class="flex gap-1">
+                  <el-tag v-for="t in (review.tags || []).slice(0, 3)" :key="t" size="small" type="success" effect="plain" round>{{ t }}</el-tag>
+                </div>
+                <span class="text-sm text-gray-400">{{ review.helpfulCount || 0 }} 人觉得有用</span>
+              </div>
+            </div>
+          </el-carousel-item>
+        </el-carousel>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Compass, MapLocation, ArrowDown, Camera } from '@element-plus/icons-vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { Compass, MapLocation, ArrowDown, Camera, ChatDotRound } from '@element-plus/icons-vue'
+import { useReview } from '@/composables/useReview'
+
+const router = useRouter()
+const { getFeaturedReviews } = useReview()
+const featuredReviews = ref(getFeaturedReviews('HOME'))
+
+const goToAttraction = (id: number) => {
+  router.push({ name: 'attraction-detail', params: { id } })
+}
+
+onMounted(() => {
+  featuredReviews.value = getFeaturedReviews('HOME')
+})
 
 const carouselItems = [
   {

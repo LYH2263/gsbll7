@@ -18,6 +18,11 @@ const router = createRouter({
           component: () => import('../views/AttractionsView.vue')
         },
         {
+          path: 'attractions/:id',
+          name: 'attraction-detail',
+          component: () => import('../views/AttractionDetailView.vue')
+        },
+        {
           path: 'routes',
           name: 'routes',
           component: () => import('../views/RoutesView.vue')
@@ -80,6 +85,56 @@ const router = createRouter({
           path: 'bookings',
           name: 'admin-bookings',
           component: () => import('../views/admin/OrderManagement.vue')
+        },
+        {
+          path: 'reviews',
+          name: 'admin-reviews',
+          component: () => import('../views/admin/ReviewManagement.vue')
+        },
+        {
+          path: 'featured-reviews',
+          name: 'admin-featured-reviews',
+          component: () => import('../views/admin/FeaturedReviews.vue')
+        },
+        {
+          path: 'reputation-tasks',
+          name: 'admin-reputation-tasks',
+          component: () => import('../views/admin/ReputationTaskManagement.vue')
+        },
+        {
+          path: 'review-dashboard',
+          name: 'admin-review-dashboard',
+          component: () => import('../views/admin/ReviewDashboard.vue')
+        },
+        {
+          path: 'review-ranking',
+          name: 'admin-review-ranking',
+          component: () => import('../views/admin/ReviewRanking.vue')
+        },
+        {
+          path: 'negative-reviews',
+          name: 'admin-negative-reviews',
+          component: () => import('../views/admin/NegativeReview.vue')
+        },
+        {
+          path: 'weekly-reports',
+          name: 'admin-weekly-reports',
+          component: () => import('../views/admin/WeeklyReport.vue')
+        },
+        {
+          path: 'review-reports',
+          name: 'admin-review-reports',
+          component: () => import('../views/admin/ReviewReportManagement.vue')
+        },
+        {
+          path: 'sensitive-words',
+          name: 'admin-sensitive-words',
+          component: () => import('../views/admin/SensitiveWordManagement.vue')
+        },
+        {
+          path: 'reply-templates',
+          name: 'admin-reply-templates',
+          component: () => import('../views/admin/ReplyTemplateManagement.vue')
         }
       ]
     }
