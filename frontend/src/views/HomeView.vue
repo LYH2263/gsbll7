@@ -63,11 +63,64 @@
         </el-carousel>
       </div>
     </div>
+
+    <!-- Featured Reviews -->
+    <div v-if="featured.length > 0" class="py-20 bg-white">
+      <div class="container mx-auto px-6">
+        <h2 class="text-3xl font-bold text-center mb-4 text-gray-800 flex items-center justify-center gap-3">
+          <el-icon class="text-orange-500"><StarFilled /></el-icon> 游客口碑精选
+        </h2>
+        <p class="text-center text-gray-500 mb-12">来自真实游客的高分精选评价</p>
+        <el-carousel :interval="5000" type="card" height="320px" indicator-position="outside">
+          <el-carousel-item v-for="item in featured" :key="item.id">
+            <div class="h-full mx-4 my-2 bg-gradient-to-br from-green-50 to-teal-50 rounded-2xl p-8 shadow-lg flex flex-col justify-between cursor-pointer"
+                 @click="goDetail(item.attractionId)">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-3">
+                    <el-avatar :size="40" :src="item.userAvatar">{{ item.username.charAt(0).toUpperCase() }}</el-avatar>
+                    <div>
+                      <div class="font-bold text-gray-800">{{ item.username }}</div>
+                      <el-rate :model-value="item.rating" disabled size="small" />
+                    </div>
+                  </div>
+                  <el-tag type="warning" effect="plain">{{ item.attractionName }}</el-tag>
+                </div>
+                <p class="text-gray-700 leading-relaxed line-clamp-4">{{ item.content }}</p>
+                <div class="mt-3" v-if="item.tags?.length">
+                  <el-tag v-for="t in item.tags" :key="t" size="small" class="mr-1" type="info" effect="plain">{{ t }}</el-tag>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-sm text-gray-500 mt-4">
+                <span><el-icon class="mr-1"><Pointer /></el-icon> {{ item.helpfulCount }} 人觉得有用</span>
+                <span class="text-green-600 hover:underline">查看景点 →</span>
+              </div>
+            </div>
+          </el-carousel-item>
+        </el-carousel>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Compass, MapLocation, ArrowDown, Camera } from '@element-plus/icons-vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { Compass, MapLocation, ArrowDown, Camera, StarFilled, Pointer } from '@element-plus/icons-vue'
+import { contentApi, type FeaturedReview } from '@/api/content'
+
+const router = useRouter()
+const featured = ref<FeaturedReview[]>([])
+
+const goDetail = (id: number) => router.push({ name: 'attraction-detail', params: { id } })
+
+onMounted(async () => {
+  try {
+    featured.value = await contentApi.featured({ position: 'HOME' })
+  } catch {
+    featured.value = []
+  }
+})
 
 const carouselItems = [
   {

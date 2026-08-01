@@ -162,6 +162,138 @@
       </div>
     </div>
     
+    <!-- User Reviews Section -->
+    <div v-else-if="currentTab === 'reviews'" class="animate-fade-in-up">
+      <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-orange-500 pl-4">我的评价</h2>
+      <div v-if="myReviews.length === 0" class="bg-white rounded-2xl shadow-sm p-12">
+        <el-empty description="您还没有发表过评价">
+          <router-link to="/attractions">
+            <el-button type="primary">去景点看看</el-button>
+          </router-link>
+        </el-empty>
+      </div>
+      <div v-else class="space-y-4">
+        <div
+          v-for="review in myReviews"
+          :key="review.id"
+          class="bg-white rounded-2xl shadow-sm p-6 hover:shadow-md transition-shadow"
+        >
+          <div class="flex items-start gap-4">
+            <div class="h-20 w-20 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+              <img
+                v-if="review.attractionImage"
+                :src="review.attractionImage"
+                :alt="review.attractionName"
+                class="w-full h-full object-cover cursor-pointer"
+                @click="goToAttraction(review.attractionId)"
+              />
+              <div v-else class="w-full h-full flex items-center justify-center text-gray-300">
+                <el-icon :size="28"><Picture /></el-icon>
+              </div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3
+                    class="font-bold text-lg text-gray-800 hover:text-green-600 cursor-pointer"
+                    @click="goToAttraction(review.attractionId)"
+                  >
+                    {{ review.attractionName }}
+                  </h3>
+                  <div class="flex items-center gap-2 mt-1 flex-wrap">
+                    <el-rate :model-value="review.rating" disabled size="small" />
+                    <el-tag
+                      v-if="review.status"
+                      :type="reviewStatusType(review.status)"
+                      size="small"
+                      effect="light"
+                    >
+                      {{ reviewStatusText(review.status) }}
+                    </el-tag>
+                    <span class="text-xs text-gray-400">{{ formatReviewDate(review.createdAt) }}</span>
+                  </div>
+                  <div v-if="review.tags && review.tags.length" class="mt-2">
+                    <el-tag v-for="t in review.tags" :key="t" size="small" type="info" effect="plain" class="mr-1">{{ t }}</el-tag>
+                  </div>
+                </div>
+                <el-button link type="danger" size="small" @click="confirmDeleteReview(review)">
+                  <el-icon class="mr-1"><Delete /></el-icon> 删除
+                </el-button>
+              </div>
+              <p class="text-gray-600 mt-3 leading-relaxed whitespace-pre-wrap">{{ review.content }}</p>
+              <div v-if="review.hiddenReason" class="mt-2 text-xs text-gray-400">
+                隐藏原因：{{ review.hiddenReason }}
+              </div>
+              <div v-if="review.reply" class="mt-3 p-3 bg-green-50 border-l-4 border-green-400 rounded-r-lg">
+                <div class="text-green-700 font-semibold text-sm mb-1">官方回复 · {{ review.reply.admin }}</div>
+                <p class="text-gray-700 text-sm whitespace-pre-wrap">{{ review.reply.content }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Section -->
+    <div v-else-if="currentTab === 'notifications'" class="animate-fade-in-up">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800 border-l-4 border-blue-500 pl-4">我的消息</h2>
+        <el-button size="small" @click="markAllNotificationsRead">全部标为已读</el-button>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm divide-y divide-gray-100">
+        <div v-if="notifications.length === 0" class="p-12 text-center text-gray-400">暂无消息</div>
+        <div
+          v-for="n in notifications"
+          :key="n.id"
+          class="p-5 flex items-start gap-4 hover:bg-gray-50 transition-colors cursor-pointer"
+          :class="!n.read ? 'bg-blue-50/40' : ''"
+          @click="readNotification(n)"
+        >
+          <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+               :class="notifIconClass(n.type)">
+            <el-icon><component :is="notifIcon(n.type)" /></el-icon>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-gray-800">{{ n.title }}</span>
+              <el-tag size="small" effect="plain">{{ NOTIFICATION_TYPE_TEXT[n.type] || n.type }}</el-tag>
+              <span v-if="!n.read" class="w-2 h-2 bg-red-500 rounded-full"></span>
+            </div>
+            <p class="text-gray-600 text-sm mt-1">{{ n.content }}</p>
+            <p class="text-xs text-gray-400 mt-2">{{ n.createdAt }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Points Section -->
+    <div v-else-if="currentTab === 'points'" class="animate-fade-in-up">
+      <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-yellow-500 pl-4">我的积分</h2>
+      <div class="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-2xl p-8 text-white shadow-lg mb-6">
+        <p class="text-sm opacity-90">当前积分</p>
+        <p class="text-5xl font-bold mt-2">{{ totalPoints }}</p>
+        <p class="text-sm opacity-90 mt-2">评价通过 +20 分，入选精选 +30 分</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <el-table :data="pointRecords" style="width: 100%" empty-text="暂无积分记录">
+          <el-table-column label="来源" width="140">
+            <template #default="{ row }">
+              <el-tag :type="row.source === 'FEATURED' ? 'warning' : 'success'" size="small">
+                {{ row.source === 'FEATURED' ? '精选奖励' : '评价通过' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="remark" label="说明" />
+          <el-table-column label="积分" width="120" align="right">
+            <template #default="{ row }">
+              <span class="text-orange-500 font-bold">+{{ row.points }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createdAt" label="时间" width="180" />
+        </el-table>
+      </div>
+    </div>
+
     <!-- User Routes Section -->
     <div v-else-if="currentTab === 'routes'" class="animate-fade-in-up">
       <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-green-500 pl-4">自定义路线</h2>
@@ -200,9 +332,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick, onActivated, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Edit, Calendar, Delete, User, List, Star, Guide } from '@element-plus/icons-vue'
+import { Edit, Calendar, Delete, User, List, Star, Guide, ChatDotRound, Picture, Bell, Coin, Warning } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type UploadProps } from 'element-plus'
 import { getStorage, safeJSONParse } from '@/utils/storage'
+import { useReviews } from '@/composables/useReviews'
+import { REVIEW_STATUS_TEXT, REVIEW_STATUS_TYPE, type ReviewStatus } from '@/services/reviewService'
+import { notificationApi, pointApi, NOTIFICATION_TYPE_TEXT, type AppNotification, type PointRecord } from '@/api/content'
 
 const route = useRoute()
 const router = useRouter()
@@ -211,6 +346,9 @@ const tabs = [
   { label: '个人信息', value: 'info', icon: User },
   { label: '预订记录', value: 'bookings', icon: List },
   { label: '收藏景点', value: 'favorites', icon: Star },
+  { label: '我的评价', value: 'reviews', icon: ChatDotRound },
+  { label: '我的消息', value: 'notifications', icon: Bell },
+  { label: '我的积分', value: 'points', icon: Coin },
   { label: '自定义路线', value: 'routes', icon: Guide }
 ]
 
@@ -341,6 +479,9 @@ const loadBookings = () => {
 onMounted(async () => {
     loadBookings()
     loadFavorites()
+    loadMyReviews()
+    loadNotifications()
+    loadPoints()
     if (currentTab.value === 'routes') {
       loadUserRoutes()
     }
@@ -383,6 +524,101 @@ onMounted(async () => {
     const stored = getStorage<any[]>('user_routes', [])
     userRoutes.value = Array.isArray(stored) ? stored : []
   }
+
+  // My Reviews
+  const { fetchByUser, deleteOwnReview, refresh: refreshReviews } = useReviews()
+  const myReviews = ref<any[]>([])
+  const loadMyReviews = async () => {
+    if (!user.value?.username) {
+      myReviews.value = []
+      return
+    }
+    myReviews.value = await fetchByUser(user.value.username)
+  }
+  const formatReviewDate = (ts: number | string) => {
+    if (!ts) return ''
+    const d = typeof ts === 'number' ? new Date(ts) : new Date(String(ts).replace(' ', 'T'))
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const reviewStatusText = (s: string) =>
+    REVIEW_STATUS_TEXT[s as ReviewStatus] || s
+  const reviewStatusType = (s: string) =>
+    REVIEW_STATUS_TYPE[s as ReviewStatus] || 'info'
+  const goToAttraction = (attractionId: number) => {
+    router.push({ name: 'attraction-detail', params: { id: attractionId } })
+  }
+  const confirmDeleteReview = (review: any) => {
+    ElMessageBox.confirm(
+      `确定要删除对「${review.attractionName}」的评价吗？删除后不可恢复。`,
+      '删除评价',
+      {
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+      .then(async () => {
+        const res = await deleteOwnReview(review.id, user.value.username)
+        if (res.success) {
+          ElMessage.success(res.message)
+          loadMyReviews()
+        } else {
+          ElMessage.warning(res.message)
+        }
+      })
+      .catch(() => {})
+  }
+
+  // Notifications
+  const notifications = ref<AppNotification[]>([])
+  const loadNotifications = async () => {
+    if (!user.value?.username) { notifications.value = []; return }
+    try {
+      notifications.value = await notificationApi.list(user.value.username)
+    } catch {
+      notifications.value = []
+    }
+  }
+  const readNotification = async (n: AppNotification) => {
+    if (n.read) return
+    try {
+      await notificationApi.markRead(n.id)
+      n.read = true
+    } catch { /* ignore */ }
+  }
+  const markAllNotificationsRead = async () => {
+    if (!user.value?.username) return
+    await notificationApi.markAllRead(user.value.username)
+    notifications.value.forEach((n) => (n.read = true))
+    ElMessage.success('已全部标为已读')
+  }
+  const notifIcon = (type: string) =>
+    ({ REPLY: ChatDotRound, FEATURED: Star, REPORT: Warning, TASK: Bell, TASK_DUE: Bell }[type] || Bell)
+  const notifIconClass = (type: string) =>
+    ({
+      REPLY: 'bg-green-100 text-green-600',
+      FEATURED: 'bg-orange-100 text-orange-600',
+      REPORT: 'bg-red-100 text-red-600',
+      TASK: 'bg-blue-100 text-blue-600',
+      TASK_DUE: 'bg-red-100 text-red-600'
+    }[type] || 'bg-gray-100 text-gray-600')
+
+  // Points
+  const pointRecords = ref<PointRecord[]>([])
+  const totalPoints = ref(0)
+  const loadPoints = async () => {
+    if (!user.value?.username) { pointRecords.value = []; totalPoints.value = 0; return }
+    try {
+      const data = await pointApi.byUser(user.value.username)
+      pointRecords.value = data.records
+      totalPoints.value = data.total
+    } catch {
+      pointRecords.value = []
+      totalPoints.value = 0
+    }
+  }
+
   const openRoute = (r: any) => {
     router.push({ path: '/routes', query: { load: r.id } })
   }
@@ -429,8 +665,14 @@ onMounted(async () => {
       await initChart()
     } else if (newVal === 'routes') {
       loadUserRoutes()
+    } else if (newVal === 'notifications') {
+      loadNotifications()
+    } else if (newVal === 'points') {
+      loadPoints()
     } else if (newVal === 'bookings') {
       loadBookings()
+    } else if (newVal === 'reviews') {
+      loadMyReviews()
     } else {
       if (chartInstance) {
         chartInstance.dispose()
@@ -445,6 +687,12 @@ onMounted(async () => {
     }
   }
   window.addEventListener('orders-updated', onOrdersUpdated)
+
+  const onReviewsUpdated = () => {
+    refreshReviews()
+    loadMyReviews()
+  }
+  window.addEventListener('reviews-updated', onReviewsUpdated)
   
   const getUserStatusType = (status: string) => {
     const map: Record<string, string> = { '已支付': 'success', '待支付': 'warning', '已取消': 'info', '已完成': 'success' }
@@ -459,6 +707,7 @@ onActivated(() => {
 
 onUnmounted(() => {
   window.removeEventListener('orders-updated', onOrdersUpdated)
+  window.removeEventListener('reviews-updated', onReviewsUpdated)
   if (chartInstance) {
     chartInstance.dispose()
     chartInstance = null
