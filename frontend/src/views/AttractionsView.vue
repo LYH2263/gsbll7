@@ -137,7 +137,109 @@
             <span class="text-3xl font-bold text-orange-500">¥{{ (currentSpot?.price || 0) * bookingForm.count }}</span>
           </div>
         </el-form>
-        
+
+        <!-- Reviews Section -->
+        <div class="mt-8 border-t border-gray-100 pt-6">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-lg font-bold text-gray-800">游客评价</h4>
+            <div class="flex items-center gap-2">
+              <span class="text-2xl font-bold text-orange-500">{{ spotAverage.toFixed(1) }}</span>
+              <div class="flex flex-col">
+                <el-rate :model-value="spotAverage" disabled allow-half size="small" />
+                <span class="text-xs text-gray-400">共 {{ spotReviews.length }} 条评价</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit review (only for booked attractions) -->
+          <div v-if="canReview" class="bg-green-50 rounded-xl p-4 mb-4 border border-green-100">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="text-sm text-gray-600">我的评分：</span>
+              <el-rate v-model="reviewForm.rating" :max="5" />
+            </div>
+            <el-input
+              v-model="reviewForm.content"
+              type="textarea"
+              :rows="2"
+              maxlength="200"
+              show-word-limit
+              placeholder="分享一下你的游览体验吧~"
+              class="mb-3"
+            />
+            <div class="flex items-center gap-2 mb-3 flex-wrap">
+              <span class="text-sm text-gray-600">标签：</span>
+              <el-check-tag
+                v-for="tag in REVIEW_TAGS"
+                :key="tag"
+                :checked="reviewForm.tags.includes(tag)"
+                @change="toggleTag(tag)"
+              >
+                {{ tag }}
+              </el-check-tag>
+            </div>
+            <el-button
+              type="primary"
+              size="small"
+              class="bg-green-500 border-none hover:bg-green-600"
+              :loading="submittingReview"
+              @click="submitReview"
+            >
+              发表评价
+            </el-button>
+          </div>
+          <div v-else class="bg-gray-50 rounded-xl p-3 mb-4 text-sm text-gray-400 text-center">
+            仅已购票/已游览的用户可以发表评价
+          </div>
+
+          <!-- Featured highlights (approved + featured for detail slot) -->
+          <div v-if="spotFeatured.length" class="mb-4">
+            <div class="flex items-center gap-2 mb-2">
+              <el-icon class="text-orange-500"><Star /></el-icon>
+              <span class="font-bold text-gray-700">精华评价</span>
+            </div>
+            <div class="space-y-2">
+              <div v-for="rv in spotFeatured" :key="'f-' + rv.id" class="bg-orange-50 border border-orange-100 rounded-xl p-3">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-medium text-gray-700">{{ rv.username }}</span>
+                  <el-rate :model-value="rv.rating" disabled size="small" />
+                </div>
+                <p class="text-gray-600 text-sm">{{ rv.content }}</p>
+                <div class="mt-1 flex items-center gap-2 text-xs text-gray-400">
+                  <span>质量分 {{ rv.qualityScore }}</span>
+                  <span>· 有用 {{ rv.usefulCount || 0 }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Review list (approved only) -->
+          <div v-if="spotReviews.length" class="space-y-3 max-h-60 overflow-y-auto pr-1">
+            <div v-for="rv in spotReviews" :key="rv.id" class="bg-white border border-gray-100 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-medium text-gray-700">{{ rv.username }}</span>
+                <div class="flex items-center gap-2">
+                  <el-rate :model-value="rv.rating" disabled size="small" />
+                  <el-button link type="info" size="small" @click="reportReviewItem(rv)">举报</el-button>
+                </div>
+              </div>
+              <p class="text-gray-600 text-sm">{{ rv.content || '该用户没有填写评价内容' }}</p>
+              <div v-if="rv.tags && rv.tags.length" class="mt-1 flex gap-1 flex-wrap">
+                <el-tag v-for="tag in rv.tags" :key="tag" size="small" type="info" effect="plain">{{ tag }}</el-tag>
+              </div>
+              <div v-if="rv.officialReply" class="mt-2 bg-blue-50 rounded-lg p-2 text-sm text-blue-700">
+                <span class="font-medium">官方回复：</span>{{ rv.officialReply }}
+              </div>
+              <div class="flex items-center justify-between mt-1">
+                <span class="text-xs text-gray-300">{{ new Date(rv.createdAt).toLocaleString() }}</span>
+                <el-button link type="primary" size="small" @click="voteUsefulItem(rv)">
+                  <el-icon class="mr-1"><Pointer /></el-icon> 有用 {{ rv.usefulCount || 0 }}
+                </el-button>
+              </div>
+            </div>
+          </div>
+          <div v-else class="text-center text-gray-400 text-sm py-4">暂无评价，快来抢沙发~</div>
+        </div>
+
         <template #footer>
           <span class="dialog-footer flex gap-4 justify-center mt-4">
             <el-button size="large" @click="bookingDialogVisible = false" class="px-8">取消</el-button>
@@ -151,11 +253,17 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Filter, Location, Timer, Star, StarFilled } from '@element-plus/icons-vue'
+import { Filter, Location, Timer, Star, StarFilled, Pointer } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getStorage } from '@/utils/storage'
+import { useReviews, REVIEW_TAGS } from '@/composables/useReviews'
+import { useDistribution } from '@/composables/useDistribution'
 
 const router = useRouter()
+
+const { getApprovedByAttraction, averageOf, addReview, reportReview } = useReviews()
+const { featuredStream, voteUseful } = useDistribution()
 
 const bookingDialogVisible = ref(false)
 const currentSpot = ref<any>(null)
@@ -350,7 +458,104 @@ const openBooking = (spot: any) => {
     name: JSON.parse(user).username || '',
     phone: ''
   }
+  reviewForm.value = { rating: 0, content: '', tags: [] }
   bookingDialogVisible.value = true
+}
+
+// ---- Reviews ----
+const reviewForm = ref<{ rating: number; content: string; tags: string[] }>({ rating: 0, content: '', tags: [] })
+const submittingReview = ref(false)
+
+const toggleTag = (tag: string) => {
+  const idx = reviewForm.value.tags.indexOf(tag)
+  if (idx > -1) {
+    reviewForm.value.tags.splice(idx, 1)
+  } else {
+    reviewForm.value.tags.push(tag)
+  }
+}
+
+const spotReviews = computed(() =>
+  currentSpot.value ? getApprovedByAttraction(currentSpot.value.id).value : []
+)
+
+// Featured highlights for the detail slot, filtered to the current attraction
+const spotFeatured = computed(() =>
+  currentSpot.value
+    ? featuredStream('detail').value.filter(r => r.attractionId === currentSpot.value.id)
+    : []
+)
+
+const voteUsefulItem = (rv: any) => {
+  voteUseful(rv.id)
+  ElMessage.success({ message: '感谢反馈', duration: 1000 })
+}
+
+const spotAverage = computed(() =>
+  currentSpot.value ? averageOf(currentSpot.value.id).value : 0
+)
+
+// A user may review only attractions they have booked (已购票/已游览)
+const canReview = computed(() => {
+  if (!currentSpot.value) return false
+  const userObj = getStorage<any>('user', {})
+  const username = userObj.username
+  if (!username) return false
+  const allOrders = getStorage<any[]>('all_orders', [])
+  return allOrders.some(
+    (o: any) => o.user === username && o.spot === currentSpot.value.name && o.status === 'paid'
+  )
+})
+
+const submitReview = () => {
+  if (submittingReview.value) return
+  const userObj = getStorage<any>('user', {})
+  submittingReview.value = true
+  try {
+    // Attach the related paid order (if any) for admin traceability
+    const allOrders = getStorage<any[]>('all_orders', [])
+    const relatedOrder = allOrders.find(
+      (o: any) => o.user === userObj.username && o.spot === currentSpot.value.name && o.status === 'paid'
+    )
+    const created = addReview({
+      userId: userObj.username,
+      username: userObj.username,
+      attractionId: currentSpot.value.id,
+      attractionName: currentSpot.value.name,
+      rating: reviewForm.value.rating,
+      content: reviewForm.value.content.trim(),
+      tags: [...reviewForm.value.tags],
+      orderId: relatedOrder ? relatedOrder.orderId : ''
+    })
+    if (created.status === 'pending') {
+      ElMessage.warning({ message: '评价包含敏感词，已提交待审核', duration: 2000 })
+    } else {
+      ElMessage.success({ message: '评价发表成功', duration: 1500 })
+    }
+    reviewForm.value = { rating: 0, content: '', tags: [] }
+  } catch (e: any) {
+    ElMessage.warning({ message: e.message || '评价发表失败', duration: 1500 })
+  } finally {
+    submittingReview.value = false
+  }
+}
+
+const reportReviewItem = (rv: any) => {
+  const userObj = getStorage<any>('user', {})
+  if (!userObj.username) {
+    ElMessage.warning({ message: '请先登录后再举报', duration: 1500 })
+    return
+  }
+  ElMessageBox.prompt('请输入举报理由', '举报评价', {
+    confirmButtonText: '提交',
+    cancelButtonText: '取消',
+    inputPlaceholder: '例如：广告 / 辱骂 / 与事实不符'
+  })
+    .then(({ value }) => {
+      reportReview(rv.id, userObj.username, (value || '').trim() || '不当内容')
+      ElMessage.success({ message: '举报已提交，感谢您的反馈', duration: 1500 })
+    })
+    .catch(() => {})
 }
 
 const submitBooking = () => {

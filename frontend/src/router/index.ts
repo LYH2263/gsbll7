@@ -80,6 +80,21 @@ const router = createRouter({
           path: 'bookings',
           name: 'admin-bookings',
           component: () => import('../views/admin/OrderManagement.vue')
+        },
+        {
+          path: 'reviews',
+          name: 'admin-reviews',
+          component: () => import('../views/admin/ReviewManagement.vue')
+        },
+        {
+          path: 'review-analytics',
+          name: 'admin-review-analytics',
+          component: () => import('../views/admin/ReviewAnalytics.vue')
+        },
+        {
+          path: 'review-distribution',
+          name: 'admin-review-distribution',
+          component: () => import('../views/admin/ReviewDistribution.vue')
         }
       ]
     }
