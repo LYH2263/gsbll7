@@ -1,3 +1,65 @@
 # 本地题目与对话记录
 题目.md
 对话/
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+out/
+frontend/node_modules/
+frontend/dist/
+backend/target/
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+# Vite / TypeScript 编译产物
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# 测试与覆盖率
+coverage/
+.nyc_output/
+*.lcov
+
+# 环境与本地配置
+.env
+.env.*
+!.env.example
+*.local
+application-local.yml
+application-local.properties
+
+# 日志与临时文件
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*~
+
+# IDE / 系统文件
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker / 本地数据卷
+.docker/
+data/
+uploads/

@@ -63,11 +63,57 @@
         </el-carousel>
       </div>
     </div>
+
+    <!-- Featured Word-of-mouth Section (only approved + featured for home slot) -->
+    <div v-if="homeFeatured.length" class="py-20 bg-white">
+      <div class="container mx-auto px-6">
+        <h2 class="text-3xl font-bold text-center mb-4 text-gray-800 flex items-center justify-center gap-3">
+          <el-icon class="text-orange-500"><Star /></el-icon> 精选口碑
+        </h2>
+        <p class="text-center text-gray-400 mb-10">来自真实游客的高质量评价</p>
+
+        <div class="flex justify-center gap-2 mb-8 flex-wrap">
+          <el-check-tag :checked="homeTag === ''" @change="homeTag = ''">全部</el-check-tag>
+          <el-check-tag
+            v-for="tag in REVIEW_TAGS"
+            :key="tag"
+            :checked="homeTag === tag"
+            @change="homeTag = homeTag === tag ? '' : tag"
+          >
+            {{ tag }}
+          </el-check-tag>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div v-for="rv in homeFeatured" :key="rv.id" class="bg-gray-50 rounded-2xl p-6 shadow-sm hover:shadow-lg transition-shadow border border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-bold text-gray-800">{{ rv.attractionName }}</span>
+              <el-rate :model-value="rv.rating" disabled size="small" />
+            </div>
+            <p class="text-gray-600 text-sm line-clamp-3 mb-3">{{ rv.content }}</p>
+            <div class="flex items-center justify-between">
+              <div class="flex gap-1 flex-wrap">
+                <el-tag v-for="tag in rv.tags" :key="tag" size="small" type="info" effect="plain">{{ tag }}</el-tag>
+              </div>
+              <span class="text-xs text-gray-400">by {{ rv.username }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Compass, MapLocation, ArrowDown, Camera } from '@element-plus/icons-vue'
+import { ref, computed } from 'vue'
+import { Compass, MapLocation, ArrowDown, Camera, Star } from '@element-plus/icons-vue'
+import { useDistribution } from '@/composables/useDistribution'
+import { REVIEW_TAGS } from '@/composables/useReviews'
+
+const { featuredStream } = useDistribution()
+
+const homeTag = ref('')
+const homeFeatured = computed(() => featuredStream('home', homeTag.value || undefined).value)
 
 const carouselItems = [
   {

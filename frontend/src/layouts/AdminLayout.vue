@@ -40,6 +40,21 @@
           <span>预订/订单</span>
         </el-menu-item>
 
+        <el-menu-item index="/admin/reviews">
+          <el-icon><ChatDotSquare /></el-icon>
+          <span>评价运营</span>
+        </el-menu-item>
+
+        <el-menu-item index="/admin/review-analytics">
+          <el-icon><TrendCharts /></el-icon>
+          <span>评价分析</span>
+        </el-menu-item>
+
+        <el-menu-item index="/admin/review-distribution">
+          <el-icon><Promotion /></el-icon>
+          <span>口碑分发</span>
+        </el-menu-item>
+
         <div class="my-4 border-t border-gray-800"></div>
 
         <el-menu-item index="/" target="_blank">
@@ -86,7 +101,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide } from '@element-plus/icons-vue'
+import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide, ChatDotSquare, TrendCharts, Promotion } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const route = useRoute()
@@ -100,7 +115,10 @@ const pageTitle = computed(() => {
     '/admin/attractions': '景点信息管理',
     '/admin/routes': '游览路线管理',
     '/admin/users': '注册用户管理',
-    '/admin/bookings': '预订订单管理'
+    '/admin/bookings': '预订订单管理',
+    '/admin/reviews': '评价运营中台',
+    '/admin/review-analytics': '评价数据分析与运营决策',
+    '/admin/review-distribution': '口碑内容分发与用户激励'
   }
   return map[route.path] || '管理后台'
 })

@@ -142,6 +142,96 @@
       </div>
     </div>
 
+    <!-- My Reviews Section -->
+    <div v-else-if="currentTab === 'reviews'" class="animate-fade-in-up">
+      <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-purple-500 pl-4">我的评价</h2>
+      <div v-if="myReviews.length" class="space-y-4">
+        <div v-for="rv in myReviews" :key="rv.id" class="bg-white rounded-2xl shadow-sm p-5">
+          <div class="flex items-start justify-between">
+            <div class="flex-grow">
+              <div class="flex items-center gap-3 mb-2 flex-wrap">
+                <span class="font-bold text-gray-800">{{ rv.attractionName }}</span>
+                <el-rate :model-value="rv.rating" disabled size="small" />
+                <el-tag :type="reviewStatusType(rv.status)" size="small">{{ reviewStatusText(rv.status) }}</el-tag>
+              </div>
+              <p class="text-gray-600 mb-2">{{ rv.content || '（未填写评价内容）' }}</p>
+              <div v-if="rv.tags && rv.tags.length" class="mb-2 flex gap-1 flex-wrap">
+                <el-tag v-for="tag in rv.tags" :key="tag" size="small" type="info" effect="plain">{{ tag }}</el-tag>
+              </div>
+              <div v-if="rv.officialReply" class="mb-2 bg-blue-50 rounded-lg p-2 text-sm text-blue-700">
+                <span class="font-medium">官方回复：</span>{{ rv.officialReply }}
+              </div>
+              <p v-if="rv.status === 'pending'" class="text-xs text-orange-500 mb-1">该评价包含敏感词，正在等待审核，暂不对外展示。</p>
+              <p v-else-if="rv.status === 'hidden'" class="text-xs text-gray-400 mb-1">该评价已被隐藏，仅您本人可见。</p>
+              <span class="text-xs text-gray-400">{{ new Date(rv.createdAt).toLocaleString() }}</span>
+            </div>
+            <el-button link type="danger" size="small" @click="deleteReview(rv)">
+              <el-icon class="mr-1"><Delete /></el-icon> 删除
+            </el-button>
+          </div>
+        </div>
+      </div>
+      <div v-else class="bg-white rounded-2xl shadow-sm p-12 text-center text-gray-400">
+        暂无评价，游览景点后可在景点详情页发表评价
+      </div>
+    </div>
+
+    <!-- My Points Section -->
+    <div v-else-if="currentTab === 'points'" class="animate-fade-in-up">
+      <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-amber-500 pl-4">积分明细</h2>
+      <div class="bg-gradient-to-r from-amber-400 to-orange-500 rounded-2xl p-6 text-white mb-6 flex items-center justify-between">
+        <div>
+          <p class="text-sm opacity-90">当前累计积分</p>
+          <h3 class="text-4xl font-bold mt-1">{{ myTotalPoints }}</h3>
+        </div>
+        <el-icon class="text-6xl opacity-40"><Coin /></el-icon>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <el-table :data="myPoints" style="width: 100%" empty-text="暂无积分记录，评价通过即可获得积分">
+          <el-table-column label="时间" width="200">
+            <template #default="{ row }">{{ new Date(row.createdAt).toLocaleString() }}</template>
+          </el-table-column>
+          <el-table-column label="事由">
+            <template #default="{ row }">{{ pointReasonText(row.reason) }}</template>
+          </el-table-column>
+          <el-table-column label="积分" width="120" align="right">
+            <template #default="{ row }">
+              <span :class="row.points >= 0 ? 'text-green-500' : 'text-red-500'" class="font-bold">
+                {{ row.points >= 0 ? '+' : '' }}{{ row.points }}
+              </span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+
+    <!-- Notifications Section -->
+    <div v-else-if="currentTab === 'notify'" class="animate-fade-in-up">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800 border-l-4 border-blue-500 pl-4">消息通知</h2>
+        <el-button size="small" :disabled="!myUnread" @click="markAllRead(currentUsername)">全部已读</el-button>
+      </div>
+      <div v-if="myNotifications.length" class="space-y-3">
+        <div
+          v-for="n in myNotifications"
+          :key="n.id"
+          :class="['rounded-2xl p-4 shadow-sm flex items-start justify-between', n.read ? 'bg-white' : 'bg-blue-50 border border-blue-100']"
+        >
+          <div>
+            <div class="flex items-center gap-2">
+              <el-tag size="small" :type="notifyType(n.type)">{{ notifyLabel(n.type) }}</el-tag>
+              <span class="font-medium text-gray-800">{{ n.title }}</span>
+              <el-badge v-if="!n.read" is-dot />
+            </div>
+            <p class="text-sm text-gray-600 mt-1">{{ n.content }}</p>
+            <span class="text-xs text-gray-400">{{ new Date(n.createdAt).toLocaleString() }}</span>
+          </div>
+          <el-button v-if="!n.read" link type="primary" size="small" @click="markRead(n.id)">标记已读</el-button>
+        </div>
+      </div>
+      <div v-else class="bg-white rounded-2xl shadow-sm p-12 text-center text-gray-400">暂无通知</div>
+    </div>
+
     <!-- Favorites Section -->
     <div v-else-if="currentTab === 'favorites'" class="animate-fade-in-up">
       <h2 class="text-2xl font-bold mb-6 text-gray-800 border-l-4 border-yellow-500 pl-4">收藏景点</h2>
@@ -200,16 +290,24 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick, onActivated, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Edit, Calendar, Delete, User, List, Star, Guide } from '@element-plus/icons-vue'
+import { Edit, Calendar, Delete, User, List, Star, Guide, ChatDotSquare, Coin, Bell } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type UploadProps } from 'element-plus'
 import { getStorage, safeJSONParse } from '@/utils/storage'
+import { useReviews } from '@/composables/useReviews'
+import { useDistribution } from '@/composables/useDistribution'
 
 const route = useRoute()
 const router = useRouter()
 
+const { getByUser, removeReview } = useReviews()
+const { pointsFor, totalPointsFor, notificationsFor, unreadCountFor, markRead, markAllRead } = useDistribution()
+
 const tabs = [
   { label: '个人信息', value: 'info', icon: User },
   { label: '预订记录', value: 'bookings', icon: List },
+  { label: '我的评价', value: 'reviews', icon: ChatDotSquare },
+  { label: '积分明细', value: 'points', icon: Coin },
+  { label: '消息通知', value: 'notify', icon: Bell },
   { label: '收藏景点', value: 'favorites', icon: Star },
   { label: '自定义路线', value: 'routes', icon: Guide }
 ]
@@ -349,6 +447,44 @@ onMounted(async () => {
       initChart()
     }
   })
+
+  // My Reviews (delegates all logic to useReviews composable)
+  const currentUsername = computed(() => user.value?.username || '')
+  const myReviews = getByUser(currentUsername.value)
+
+  const reviewStatusType = (s: string) =>
+    (({ approved: 'success', pending: 'warning', hidden: 'info' } as Record<string, string>)[s] || 'info')
+  const reviewStatusText = (s: string) =>
+    (({ approved: '已通过', pending: '待审核', hidden: '已隐藏' } as Record<string, string>)[s] || s)
+
+  // Points & notifications (round 4) — logic in useDistribution, view only displays
+  const myPoints = pointsFor(currentUsername.value)
+  const myTotalPoints = totalPointsFor(currentUsername.value)
+  const myNotifications = notificationsFor(currentUsername.value)
+  const myUnread = unreadCountFor(currentUsername.value)
+  const pointReasonText = (r: string) =>
+    (({ review_approved: '评价通过奖励', review_featured: '评价被设为精选' } as Record<string, string>)[r] || r)
+  const notifyType = (t: string) =>
+    (({ reply: 'primary', featured: 'success', report: 'danger', task: 'warning' } as Record<string, string>)[t] || 'info')
+  const notifyLabel = (t: string) =>
+    (({ reply: '回复', featured: '精选', report: '举报', task: '任务' } as Record<string, string>)[t] || t)
+
+  const deleteReview = (rv: any) => {
+    ElMessageBox.confirm(
+      `确定要删除对「${rv.attractionName}」的评价吗？`,
+      '提示',
+      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    )
+      .then(() => {
+        const ok = removeReview(rv.id, currentUsername.value)
+        if (ok) {
+          ElMessage.success({ message: '评价已删除', duration: 1500 })
+        } else {
+          ElMessage.warning({ message: '只能删除本人的评价', duration: 1500 })
+        }
+      })
+      .catch(() => {})
+  }
 
   const favorites = ref([
     { id: 1, name: '迎客松', desc: '黄山标志性景观，姿态优美。', image: 'https://images.unsplash.com/photo-1505765050516-f72dcac9c60e?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80' },
