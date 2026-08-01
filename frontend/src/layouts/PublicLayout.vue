@@ -29,6 +29,30 @@
 
       <div class="flex items-center gap-4">
         <template v-if="username">
+           <el-popover placement="bottom-end" :width="340" trigger="click" @show="loadUserNotifications">
+            <template #reference>
+              <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99" class="cursor-pointer">
+                <el-icon class="text-xl" :class="(isScrolled || route.path !== '/') ? 'text-gray-600' : 'text-white'"><Bell /></el-icon>
+              </el-badge>
+            </template>
+            <div class="max-h-80 overflow-y-auto">
+              <div class="flex items-center justify-between mb-2 pb-2 border-b border-gray-100">
+                <span class="font-semibold text-gray-700 text-sm">我的消息</span>
+                <router-link to="/user?tab=notifications" class="text-xs text-green-500 hover:underline">查看全部</router-link>
+              </div>
+              <div v-if="userNotifications.length === 0" class="text-center text-gray-400 py-6 text-sm">暂无消息</div>
+              <div
+                v-for="n in userNotifications.slice(0, 5)"
+                :key="n.id"
+                class="p-2 rounded mb-1 cursor-pointer hover:bg-gray-50"
+                :class="!n.isRead ? 'bg-blue-50' : ''"
+                @click="readAndGo(n)"
+              >
+                <div class="text-sm font-medium text-gray-800">{{ n.title }}</div>
+                <div class="text-xs text-gray-500 line-clamp-1 mt-0.5">{{ n.content }}</div>
+              </div>
+            </div>
+          </el-popover>
            <el-dropdown trigger="click" @command="handleCommand">
             <span class="flex items-center cursor-pointer" :class="(isScrolled || route.path !== '/') ? 'text-gray-700' : 'text-white'">
               <el-avatar :size="32" :src="user.avatar || undefined" class="mr-2 bg-gradient-to-r from-green-400 to-blue-500 text-white border-2 border-white/50">
@@ -95,8 +119,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Promotion } from '@element-plus/icons-vue'
+import { Promotion, Bell } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { useReview } from '@/composables/useReview'
 
 const route = useRoute()
 const router = useRouter()
@@ -105,12 +130,40 @@ const isScrolled = ref(false)
 const user = ref<any>({})
 const username = computed(() => user.value.username || '')
 
+const { getUserNotifications, getUserUnreadCount, markNotificationRead } = useReview()
+const userNotifications = ref<any[]>([])
+const unreadCount = ref(0)
+
+const stableUserId = computed(() => {
+  if (!user.value) return 0
+  if (user.value.id) return Number(user.value.id)
+  const name = user.value.username || ''
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash = ((hash << 5) - hash) + name.charCodeAt(i)
+    hash |= 0
+  }
+  return Math.abs(hash) + 10000
+})
+
+const loadUserNotifications = () => {
+  userNotifications.value = getUserNotifications(stableUserId.value)
+  unreadCount.value = getUserUnreadCount(stableUserId.value)
+}
+
+const readAndGo = (n: any) => {
+  markNotificationRead(n.id)
+  loadUserNotifications()
+  router.push({ path: '/user', query: { tab: 'notifications' } })
+}
+
 const loadUser = () => {
   try {
     user.value = JSON.parse(localStorage.getItem('user') || '{}')
   } catch (e) {
     user.value = {}
   }
+  loadUserNotifications()
 }
 
 const navItems = [
