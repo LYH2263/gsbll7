@@ -40,6 +40,71 @@
           <span>预订/订单</span>
         </el-menu-item>
 
+        <el-sub-menu index="review-ops">
+          <template #title>
+            <el-icon><ChatDotRound /></el-icon>
+            <span>评价运营</span>
+          </template>
+          <el-menu-item index="/admin/reviews">
+            <el-icon><Checked /></el-icon>
+            <span>评价审核</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/review-reports">
+            <el-icon><Warning /></el-icon>
+            <span>举报处理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/reply-templates">
+            <el-icon><Document /></el-icon>
+            <span>回复模板</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/sensitive-words">
+            <el-icon><Lock /></el-icon>
+            <span>敏感词库</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu index="review-analytics">
+          <template #title>
+            <el-icon><TrendCharts /></el-icon>
+            <span>数据分析</span>
+          </template>
+          <el-menu-item index="/admin/review-dashboard">
+            <el-icon><DataAnalysis /></el-icon>
+            <span>运营总览</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/review-ranking">
+            <el-icon><Trophy /></el-icon>
+            <span>口碑排行</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/negative-reviews">
+            <el-icon><CircleClose /></el-icon>
+            <span>差评治理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/weekly-reports">
+            <el-icon><Calendar /></el-icon>
+            <span>自动周报</span>
+          </el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu index="review-content">
+          <template #title>
+            <el-icon><Promotion /></el-icon>
+            <span>内容与激励</span>
+          </template>
+          <el-menu-item index="/admin/featured-reviews">
+            <el-icon><StarFilled /></el-icon>
+            <span>精选配置</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/review-tasks">
+            <el-icon><Finished /></el-icon>
+            <span>改善任务</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/admin-notifications">
+            <el-icon><BellFilled /></el-icon>
+            <span>通知中心</span>
+          </el-menu-item>
+        </el-sub-menu>
+
         <div class="my-4 border-t border-gray-800"></div>
 
         <el-menu-item index="/" target="_blank">
@@ -86,7 +151,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide } from '@element-plus/icons-vue'
+import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide, ChatDotRound, Checked, Warning, Document, Lock, TrendCharts, DataAnalysis, Trophy, CircleClose, Calendar, Promotion, StarFilled, Finished, BellFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const route = useRoute()
@@ -100,7 +165,18 @@ const pageTitle = computed(() => {
     '/admin/attractions': '景点信息管理',
     '/admin/routes': '游览路线管理',
     '/admin/users': '注册用户管理',
-    '/admin/bookings': '预订订单管理'
+    '/admin/bookings': '预订订单管理',
+    '/admin/review-dashboard': '评价运营总览',
+    '/admin/review-ranking': '景点口碑排行',
+    '/admin/negative-reviews': '差评治理闭环',
+    '/admin/weekly-reports': '自动周报',
+    '/admin/featured-reviews': '精选评价配置',
+    '/admin/review-tasks': '口碑改善任务',
+    '/admin/admin-notifications': '管理员通知中心',
+    '/admin/reviews': '评价审核工作台',
+    '/admin/review-reports': '评价举报处理',
+    '/admin/reply-templates': '官方回复模板',
+    '/admin/sensitive-words': '敏感词库管理'
   }
   return map[route.path] || '管理后台'
 })

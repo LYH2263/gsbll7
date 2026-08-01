@@ -21,6 +21,11 @@ const router = createRouter({
           path: 'routes',
           name: 'routes',
           component: () => import('../views/RoutesView.vue')
+        },
+        {
+          path: 'attractions/:id',
+          name: 'attraction-detail',
+          component: () => import('../views/AttractionDetailView.vue')
         }
       ]
     },
@@ -57,6 +62,10 @@ const router = createRouter({
       meta: { requiresAdmin: true },
       children: [
         {
+          path: '',
+          redirect: '/admin/dashboard'
+        },
+        {
           path: 'dashboard',
           name: 'admin-dashboard',
           component: () => import('../views/admin/DashboardView.vue')
@@ -80,6 +89,61 @@ const router = createRouter({
           path: 'bookings',
           name: 'admin-bookings',
           component: () => import('../views/admin/OrderManagement.vue')
+        },
+        {
+          path: 'review-dashboard',
+          name: 'admin-review-dashboard',
+          component: () => import('../views/admin/ReviewDashboard.vue')
+        },
+        {
+          path: 'review-ranking',
+          name: 'admin-review-ranking',
+          component: () => import('../views/admin/ReviewRanking.vue')
+        },
+        {
+          path: 'negative-reviews',
+          name: 'admin-negative-reviews',
+          component: () => import('../views/admin/NegativeReviewGovernance.vue')
+        },
+        {
+          path: 'weekly-reports',
+          name: 'admin-weekly-reports',
+          component: () => import('../views/admin/WeeklyReport.vue')
+        },
+        {
+          path: 'featured-reviews',
+          name: 'admin-featured-reviews',
+          component: () => import('../views/admin/FeaturedReviewManagement.vue')
+        },
+        {
+          path: 'review-tasks',
+          name: 'admin-review-tasks',
+          component: () => import('../views/admin/ReviewTaskManagement.vue')
+        },
+        {
+          path: 'admin-notifications',
+          name: 'admin-notifications',
+          component: () => import('../views/admin/AdminNotificationCenter.vue')
+        },
+        {
+          path: 'reviews',
+          name: 'admin-reviews',
+          component: () => import('../views/admin/ReviewManagement.vue')
+        },
+        {
+          path: 'review-reports',
+          name: 'admin-review-reports',
+          component: () => import('../views/admin/ReviewReportManagement.vue')
+        },
+        {
+          path: 'reply-templates',
+          name: 'admin-reply-templates',
+          component: () => import('../views/admin/ReplyTemplateManagement.vue')
+        },
+        {
+          path: 'sensitive-words',
+          name: 'admin-sensitive-words',
+          component: () => import('../views/admin/SensitiveWordManagement.vue')
         }
       ]
     }
