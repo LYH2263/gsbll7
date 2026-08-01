@@ -40,6 +40,21 @@
           <span>预订/订单</span>
         </el-menu-item>
 
+        <el-menu-item index="/admin/reviews">
+          <el-icon><ChatDotRound /></el-icon>
+          <span>评价管理</span>
+        </el-menu-item>
+
+        <el-menu-item index="/admin/review-analytics">
+          <el-icon><DataAnalysis /></el-icon>
+          <span>评价分析</span>
+        </el-menu-item>
+
+        <el-menu-item index="/admin/review-distribution">
+          <el-icon><Promotion /></el-icon>
+          <span>口碑分发</span>
+        </el-menu-item>
+
         <div class="my-4 border-t border-gray-800"></div>
 
         <el-menu-item index="/" target="_blank">
@@ -66,8 +81,8 @@
       <el-header class="bg-white h-16 shadow-sm flex items-center justify-between px-6 z-10">
         <h2 class="text-lg font-semibold text-gray-800">{{ pageTitle }}</h2>
         <div class="flex items-center gap-4">
-          <el-badge is-dot class="item">
-            <el-button circle size="small"><el-icon><Bell /></el-icon></el-button>
+          <el-badge :value="unreadAdmin" :hidden="unreadAdmin === 0" class="item">
+            <el-button circle size="small" @click="goNotifications"><el-icon><Bell /></el-icon></el-button>
           </el-badge>
         </div>
       </el-header>
@@ -84,10 +99,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide } from '@element-plus/icons-vue'
+import { DataBoard, Location, User, List, Monitor, Management, Bell, Guide, ChatDotRound, DataAnalysis, Promotion } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useNotifications } from '@/composables/useNotifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -100,7 +116,10 @@ const pageTitle = computed(() => {
     '/admin/attractions': '景点信息管理',
     '/admin/routes': '游览路线管理',
     '/admin/users': '注册用户管理',
-    '/admin/bookings': '预订订单管理'
+    '/admin/bookings': '预订订单管理',
+    '/admin/reviews': '评价运营管理',
+    '/admin/review-analytics': '评价数据分析与决策',
+    '/admin/review-distribution': '口碑内容分发与激励'
   }
   return map[route.path] || '管理后台'
 })
@@ -117,6 +136,23 @@ const handleLogout = () => {
     router.push('/admin/login')
   })
 }
+
+// 管理员未读通知角标
+const { unreadCount } = useNotifications()
+const unreadAdmin = ref(0)
+const loadUnread = () => {
+  unreadAdmin.value = unreadCount('admin')
+}
+const goNotifications = () => {
+  router.push({ path: '/admin/review-distribution', query: { tab: 'notifications' } })
+}
+onMounted(() => {
+  loadUnread()
+  window.addEventListener('notifications-updated', loadUnread)
+})
+onUnmounted(() => {
+  window.removeEventListener('notifications-updated', loadUnread)
+})
 </script>
 
 <style scoped>
